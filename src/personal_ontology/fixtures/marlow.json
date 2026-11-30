@@ -1,0 +1,82 @@
+{
+  "notice": "Fictional household of Cinder Wharf. Not a real family, school, studio, or mailbox.",
+  "gmail": [
+    {
+      "id": "msg-family",
+      "threadId": "thread-family",
+      "snippet": "Tansy Marlow is my daughter. Ellis Marlow is my spouse.",
+      "payload": {
+        "headers": [
+          {"name": "From", "value": "Nia Marlow <nia.marlow@cinderwharf.example>"},
+          {"name": "To", "value": "Ellis Marlow <ellis.marlow@cinderwharf.example>"},
+          {"name": "Subject", "value": "Saturday"},
+          {"name": "Date", "value": "Sat, 7 Mar 2026 10:00:00 +0000"}
+        ]
+      }
+    },
+    {
+      "id": "msg-gifts",
+      "threadId": "thread-gifts",
+      "snippet": "Tansy Marlow is my daughter. Tansy loves tin whistles. Tansy loves river stones. Tansy loves illustrated star maps. Tansy is 8 years old. Tansy's birthday is 14 March.",
+      "payload": {
+        "headers": [
+          {"name": "From", "value": "Ellis Marlow <ellis.marlow@cinderwharf.example>"},
+          {"name": "To", "value": "Nia Marlow <nia.marlow@cinderwharf.example>"},
+          {"name": "Subject", "value": "Gifts"},
+          {"name": "Date", "value": "Sun, 8 Mar 2026 09:30:00 +0000"}
+        ]
+      }
+    },
+    {
+      "id": "msg-school",
+      "threadId": "thread-school",
+      "snippet": "Tansy attends Cinder Wharf Conservatory. Tansy is going to Star-map night on 18 April.",
+      "payload": {
+        "headers": [
+          {"name": "From", "value": "Nia Marlow <nia.marlow@cinderwharf.example>"},
+          {"name": "To", "value": "Ellis Marlow <ellis.marlow@cinderwharf.example>"},
+          {"name": "Subject", "value": "Star-map night"},
+          {"name": "Date", "value": "Mon, 9 Mar 2026 11:15:00 +0000"}
+        ]
+      }
+    },
+    {
+      "id": "msg-work",
+      "threadId": "thread-work",
+      "snippet": "Nia Marlow works at Brass Lantern Studio.",
+      "payload": {
+        "headers": [
+          {"name": "From", "value": "Nia Marlow <nia.marlow@brass-lantern.example>"},
+          {"name": "To", "value": "Ellis Marlow <ellis.marlow@cinderwharf.example>"},
+          {"name": "Subject", "value": "Late"},
+          {"name": "Date", "value": "Tue, 10 Mar 2026 19:05:00 +0000"}
+        ]
+      }
+    }
+  ],
+  "wechat": [
+    {
+      "chat": "Cinder Family",
+      "username": "wxid_cinder_family_example",
+      "is_group": true,
+      "messages": [
+        {
+          "id": "msg-014",
+          "sender": "Tansy M.",
+          "sender_username": "wxid_tansy_m_example",
+          "time": "2026-03-08T18:04:00+00:00",
+          "type": "text",
+          "content": "The ferry was cold, but the stones were smooth."
+        },
+        {
+          "id": "msg-015",
+          "sender": "Nia Marlow",
+          "sender_username": "wxid_nia_marlow_example",
+          "time": "2026-03-08T18:06:00+00:00",
+          "type": "text",
+          "content": "See you at the ferry."
+        }
+      ]
+    }
+  ]
+}

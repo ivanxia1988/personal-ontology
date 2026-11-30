@@ -1,0 +1,42 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+credentials/
+secrets/
+client_secret*.json
+client_secret*.json.*
+gmail_client.json
+gmail_token.json
+token.json
+*-token.json
+credentials.json
+
+# WeChat CLI key material. Never commit this, from any tool.
+all_keys.json
+**/all_keys.json
+
+# Local graph and OAuth state
+*.db
+*.sqlite
+*.sqlite3
+.personal-ontology/
+data/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
