@@ -20,6 +20,44 @@ def resolve_home(explicit: str | None = None) -> Path:
     return Path.home() / ".personal-ontology"
 
 
+def example_cache_home() -> Path:
+    """Cache directory for ``serve --example`` when ``--home`` is not passed.
+
+    ``$XDG_CACHE_HOME/personal-ontology/example`` when that variable is set,
+    otherwise ``~/.cache/personal-ontology/example``. This is never
+    ``~/.personal-ontology``.
+    """
+    cache_root = os.environ.get("XDG_CACHE_HOME")
+    if cache_root:
+        base = Path(cache_root).expanduser()
+    else:
+        base = Path.home() / ".cache"
+    return (base / "personal-ontology" / "example").resolve()
+
+
+def resolve_example_home(explicit: str | None = None) -> Path:
+    """Directory for example mode.
+
+    An explicit ``--home`` is used as given. Otherwise the example cache is
+    used, and ``ONTOLOGY_HOME`` is ignored so an example server cannot write
+    ``config.json``, ``example.db``, or ``server.json`` into the real data
+    directory.
+    """
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    return example_cache_home()
+
+
+def prepare_example_home(path: Path) -> Path:
+    """Create the example directory without writing ``config.json``."""
+    path.mkdir(parents=True, exist_ok=True)
+    try:
+        path.chmod(0o700)
+    except OSError:
+        pass
+    return path
+
+
 def ensure_home(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
     try:

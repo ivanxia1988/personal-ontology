@@ -111,12 +111,19 @@ def format_report(report: InstallReport) -> str:
                 lines.append("没有检测到 ~/.claude、~/.codex 或 ~/.cursor。")
             else:
                 lines.append("没有检测到 .claude、.agents 或 .cursor。")
+            if report.skipped:
+                labels = "、".join(_detect_label(report.scope, name) for name in report.skipped)
+                lines.append(f"跳过：{labels}。")
+            lines.append("auto 不会创建还不存在的代理目录。")
             lines.append("要装进全部位置：ontology install-skill --agent all")
             other = "project" if report.scope == "global" else "global"
             lines.append(f"换范围：ontology install-skill --scope {other} --agent all")
     elif report.skipped:
         labels = "、".join(_detect_label(report.scope, name) for name in report.skipped)
         lines.append(f"未检测到 {labels}，已跳过。")
+        if report.agent == "auto":
+            lines.append("auto 只写入已经存在的代理目录，不会新建这些目录。")
+            lines.append("要装进跳过的位置，运行：ontology install-skill --agent all")
     lines.append("下一步：ontology serve --example")
     lines.append("      或 ontology init")
     return "\n".join(lines) + "\n"
