@@ -115,7 +115,7 @@ ontology connect
 
 句子里的一个名字，如果当时只对得上一个更完整的人名，会先记在那个人身上，同时仍保留一条待确认的合并。两个都说得通时，不会偷偷选一个。
 
-抽取是本地规则，不是云端模型。它会漏掉很多，也会提出你不想要的关系。这是故意的：宁可不进图谱，也不把一句玩笑写成事实。
+抽取是本地规则，不是云端模型。它会漏掉很多，也会提出你不想要的关系。这是故意的：宁可不进图谱，也不把一句玩笑写成事实。口头上的偏好和取舍要另走 [深挖手册](skills/personal-ontology/deep-dive-playbook.md)：先按最近活跃截断会话，在本地去噪并脱敏，模型只看分桶后的短句，结果仍然逐条待确认。
 
 ## 隐私
 
@@ -203,7 +203,7 @@ ontology --home /tmp/ontology-practice review
 
 ## 给代理的技能
 
-[skills/personal-ontology/SKILL.md](skills/personal-ontology/SKILL.md) 写了整条流程：授权、抽取、把待确认项念给你、在你明确同意之后才 `confirm`、启动服务、用证据回答。代理不应该自己确认身份合并或关键关系，也不应该打开 `all_keys.json`。
+[skills/personal-ontology/SKILL.md](skills/personal-ontology/SKILL.md) 写了整条流程：授权、抽取、把待确认项念给你、在你明确同意之后才 `confirm`、启动服务、用证据回答。高召回、低 token 的聊天深挖（四层漏斗，以及微信 / `wechat-cli` 的坑）在 [skills/personal-ontology/deep-dive-playbook.md](skills/personal-ontology/deep-dive-playbook.md)。代理不应该自己确认身份合并或关键关系，也不应该打开 `all_keys.json`。
 
 ## 开发
 

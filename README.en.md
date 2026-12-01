@@ -56,7 +56,7 @@ These stay pending until `ontology confirm`:
 
 `ontology reject` remembers the rejection so a refresh does not raise the same guess. `ontology reopen` undoes that.
 
-Extraction is local and heuristic. It misses a lot. That is preferable to writing a joke into the graph.
+Extraction is local and heuristic. It misses a lot. That is preferable to writing a joke into the graph. Spoken preferences that those rules miss go through the [deep-dive playbook](skills/personal-ontology/deep-dive-playbook.md): cap sessions by recency, redact locally, then synthesize one-sentence pending items.
 
 ## Privacy
 
@@ -94,4 +94,4 @@ ontology --home /tmp/ontology-practice review
 
 Python 3.11+. `pip install -e ".[dev]"`, then `pytest`. The suite proves `serve --example`, confirmation gating, the bind-address guard, and evidence on the sample gift question, including a real loopback MCP call.
 
-The agent skill is [skills/personal-ontology/SKILL.md](skills/personal-ontology/SKILL.md).
+The agent skill is [skills/personal-ontology/SKILL.md](skills/personal-ontology/SKILL.md). High-recall, low-token chat extraction, including WeChat / `wechat-cli` pitfalls, is [skills/personal-ontology/deep-dive-playbook.md](skills/personal-ontology/deep-dive-playbook.md).
