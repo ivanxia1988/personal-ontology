@@ -1,0 +1,2 @@
+recursive-include skills *.md
+include install.sh

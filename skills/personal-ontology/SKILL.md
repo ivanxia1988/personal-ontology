@@ -16,7 +16,15 @@ The command is `ontology` (or `python -m personal_ontology`). Data stays in `~/.
 
 ## Install
 
-This directory is the skill (`SKILL.md` plus [deep-dive-playbook.md](deep-dive-playbook.md)). Copy or symlink the whole directory so both files stay together. The copy-paste install lines live in the repository `README.md` and `README.en.md`.
+`ontology install-skill` copies this directory (`SKILL.md` plus [deep-dive-playbook.md](deep-dive-playbook.md)) into the agent skill folder. Both files stay together. The one-line installer and the manual copy live in the repository `README.md` and `README.en.md`.
+
+```bash
+ontology install-skill
+ontology install-skill --agent all
+ontology install-skill --scope project
+```
+
+`--agent` defaults to `auto`: every detected directory among `~/.claude`, `~/.codex`, and `~/.cursor`. It does not create a config directory that is not there yet. `--agent all` writes all three. `--scope project` writes under the current directory, or `--project-dir`.
 
 | Agent | Global | Project |
 | --- | --- | --- |

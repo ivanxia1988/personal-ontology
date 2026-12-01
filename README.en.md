@@ -57,35 +57,82 @@ Also confirmed for Tansy: age 8, birthday 14 March, tin whistles, river stones, 
 
 Field benchmark for a real export, not for this five-line toy: about 30× fewer tokens and 50× fewer characters overall, and about 100×–150× on one high-volume spouse 1:1. Those absolute counts stay on your machine.
 
-## Five minutes, no accounts
+## One-Command Install & Use
+
+### Step 1 — One command installs both CLI and Agent Skill
+
+**Option A (one line)**
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-ontology serve --example
+curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/install.sh | bash
 ```
 
-In another terminal, `ontology connect --example` prints `http://127.0.0.1:8371/mcp`. Paste that URL into Cursor's MCP settings, or save the JSON into `~/.cursor/mcp.json`. Leave the server running. Ask what gift Tansy Marlow would like, and how you know.
+`ONTOLOGY_AGENT` defaults to `auto`: install only into `~/.claude`, `~/.codex`, and `~/.cursor` that already exist. To write all three, including on a machine that has none of those directories yet:
 
-The confirmed answer uses tin whistles, river stones, illustrated star maps, age 8, and Cinder Wharf Conservatory. Brass Lantern Studio and "Tansy M." stay pending.
+```bash
+curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/install.sh | ONTOLOGY_AGENT=all bash
+```
+
+If `uv` is not installed, the same script uses `pipx`, then `python3 -m pip install --user`.
+
+**Option B (uv directly, two lines)**
+
+```bash
+uv tool install git+https://github.com/ivanxia1988/personal-ontology.git
+ontology install-skill --agent all
+```
+
+### Step 2 — Try in 10 seconds, or connect your own data
+
+Zero-config demo (the fictional Marlow household, no accounts):
+
+```bash
+ontology serve --example
+ontology connect
+```
+
+Leave `serve` running. `ontology connect` prints MCP config you can paste into Claude Code, Codex, or Cursor. The import address is `http://127.0.0.1:8371/mcp`. Ask what gift Tansy Marlow would like, and how you know. The confirmed answer uses tin whistles, river stones, illustrated star maps, age 8, and Cinder Wharf Conservatory. Brass Lantern Studio and "Tansy M." stay pending.
 
 `ontology serve --example --self-check` runs that question without staying up. Exit 0 and a `tin whistle` snippet means the example graph is fine.
 
-## Install the skill
+Your own data:
 
-The skill teaches an agent the procedure: extract, review, and when not to `confirm`. It does not open the graph. The graph still needs `ontology serve`.
+```bash
+ontology init
+ontology auth gmail --client ~/secrets/gmail-desktop.json
+ontology auth wechat
+ontology extract
+ontology review
+```
+
+Gmail client setup and the WeChat CLI are under "Your own data" below.
+
+### Step 3 — Use it in Claude Code, Codex, or Cursor with one sentence
+
+> 使用 personal-ontology 技能，从我的 Gmail / 微信抽出一份草稿，让我逐条确认。
+
+> Use the personal-ontology skill to extract a draft from my Gmail/WeChat and let me review it.
+
+The skill teaches the procedure. It does not open the graph. The graph still needs `ontology serve`. The agent must not confirm an identity merge or a key relation on its own, and it must not open `all_keys.json`.
+
+<details>
+<summary>手动安装 / Manual install from source</summary>
 
 Clone once:
 
 ```bash
 git clone https://github.com/ivanxia1988/personal-ontology.git ~/src/personal-ontology
-SRC=~/src/personal-ontology/skills/personal-ontology
+cd ~/src/personal-ontology
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+ontology install-skill --agent auto
 ```
 
-One line per location. `ln -sfn` tracks the clone; for a frozen copy, replace `ln -sfn "$SRC"` with `cp -R "$SRC"`. Run the project-level lines from that project's root.
+To skip the CLI, link the skill directory. `SRC` needs both `SKILL.md` and `deep-dive-playbook.md`. `ln -sfn` tracks the clone; for a frozen copy, replace `ln -sfn "$SRC"` with `cp -R "$SRC"`. Run the project-level lines from that project's root.
 
 ```bash
+SRC=~/src/personal-ontology/skills/personal-ontology
 mkdir -p ~/.claude/skills && ln -sfn "$SRC" ~/.claude/skills/personal-ontology
 mkdir -p .claude/skills && ln -sfn "$SRC" .claude/skills/personal-ontology
 mkdir -p ~/.codex/skills && ln -sfn "$SRC" ~/.codex/skills/personal-ontology
@@ -100,11 +147,9 @@ mkdir -p .cursor/skills && ln -sfn "$SRC" .cursor/skills/personal-ontology
 | Codex | `~/.codex/skills/personal-ontology/` | `.agents/skills/personal-ontology/` |
 | Cursor | `~/.cursor/skills/personal-ontology/` | `.cursor/skills/personal-ontology/` |
 
-The directory needs both `SKILL.md` and `deep-dive-playbook.md`. Then say:
-
-> Use the personal-ontology skill to extract a draft from my Gmail/WeChat and let me review it.
-
 The procedure is [skills/personal-ontology/SKILL.md](skills/personal-ontology/SKILL.md). High-recall chat extraction is [skills/personal-ontology/deep-dive-playbook.md](skills/personal-ontology/deep-dive-playbook.md).
+
+</details>
 
 ## Your own data
 
