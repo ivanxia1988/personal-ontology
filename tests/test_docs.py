@@ -120,6 +120,11 @@ def test_one_command_install_is_documented_and_install_sh_parses():
     assert "ontology serve --example" in script
     assert "ontology init" in script
     assert "Use the personal-ontology skill to extract a draft from my Gmail/WeChat and let me review it." in script
+    assert "ONTOLOGY_NO_AUTO_UV" in script
+    assert "https://astral.sh/uv/install.sh" in script
+    assert "version_info >= (3, 11)" in script
+    assert "ontology --version" in script
+    assert "ontology executable was not created" in script
     assert "wxid_" not in script
 
     for name in ("README.md", "README.en.md"):
@@ -130,6 +135,10 @@ def test_one_command_install_is_documented_and_install_sh_parses():
         assert "ontology serve --example" in text
         assert "ontology connect" in text
         assert "ontology init" in text
+        assert "3.11" in text
+        assert "/health" in text
+        assert "ONTOLOGY_NO_AUTO_UV" in text
+        assert "https://astral.sh/uv/install.sh" in text
         assert "<details>" in text
         assert "手动安装 / Manual install from source" in text
         assert "ln -sfn" in text

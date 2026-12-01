@@ -73,7 +73,7 @@ curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/
 curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/install.sh | ONTOLOGY_AGENT=all bash
 ```
 
-没有 `uv` 时，同一条脚本会改用 `pipx`，再不行就用 `python3 -m pip install --user`。
+需要 Python 3.11 或更新。`install.sh` 的顺序是：已有 `uv` 就用 `uv tool install`；否则用 `pipx`；再否则，只有 `python3` 已经是 3.11 或更新时才用 `python3 -m pip install --user`。如果 `python3` 更旧（例如 macOS Command Line Tools 自带的 3.9.6，pip 21.2 会忽略 `requires-python`，装出一个没有 `ontology` 命令的空包），脚本会改用官方安装器自动安装 `uv`（`https://astral.sh/uv/install.sh`），然后 `uv tool install`。设置 `ONTOLOGY_NO_AUTO_UV=1` 可以拒绝自动安装并退出，而不是落到旧 pip。装完后脚本会确认 `ontology` 存在且 `ontology --version` 成功。如果 `~/.local/bin` 不在登录 shell 的 PATH 里，脚本会打印一行命令，把该目录追加进 `~/.zshrc` 或 `~/.bashrc`。
 
 **方式 B（直接用 uv，两行）**
 
@@ -88,10 +88,20 @@ ontology install-skill --agent all
 
 ```bash
 ontology serve --example
+```
+
+另一个终端：
+
+```bash
+curl -fsS http://127.0.0.1:8371/health
 ontology connect
 ```
 
-保持 `serve` 不要关。`ontology connect` 会打印 Claude Code、Codex、Cursor 可直接粘贴的 MCP 配置。导入地址默认是 `http://127.0.0.1:8371/mcp`。然后问 Tansy 想要什么礼物、你怎么知道。已确认的答案只用锡哨、河边的石头、插图星图、8 岁和 Cinder Wharf Conservatory。Brass Lantern Studio 和 “Tansy M.” 不应当成事实。
+`GET /` 和 `GET /health` 都返回 HTTP 200 的 JSON：`status` 是 `ok`，`version` 是包版本，`mode` 是 `example`（自己的图谱则是 `personal`），`mcp_url` 是 MCP 地址。浏览器打开 `/mcp` 会停在 SSE 上，健康检查用 `/` 或 `/health`。
+
+`ontology serve --example` 把示例库放在缓存目录（`$XDG_CACHE_HOME/personal-ontology/example`，否则 `~/.cache/personal-ontology/example`）。它不会创建 `~/.personal-ontology/`，也不会往那里写空的 `config.json`。要换目录就显式传入 `ontology --home DIR serve --example`。
+
+保持 `serve` 不要关。使用 HTTP MCP 时，`ontology serve`（或 `ontology serve --example`）必须一直运行。`ontology connect` 会打印 Claude Code、Codex、Cursor 可直接粘贴的 MCP 配置，并提醒把片段追加进已有的 `~/.codex/config.toml`、`~/.cursor/mcp.json` 或 `.cursor/mcp.json`，不要整文件覆盖。导入地址默认是 `http://127.0.0.1:8371/mcp`。然后问 Tansy 想要什么礼物、你怎么知道。已确认的答案只用锡哨、河边的石头、插图星图、8 岁和 Cinder Wharf Conservatory。Brass Lantern Studio 和 “Tansy M.” 不应当成事实。
 
 不想开着服务：`ontology serve --example --self-check`。退出码 0，并且输出里有 `tin whistle`，示例图谱就是好的。
 
@@ -117,6 +127,8 @@ Gmail 客户端和微信 CLI 的细节在下面「接上你自己的数据」。
 
 <details>
 <summary>手动安装 / Manual install from source</summary>
+
+需要 Python 3.11 或更新。只带 Command Line Tools 的 macOS 上，`python3` 往往是 3.9，旧 pip 会忽略 `requires-python`。那种环境请用上面的 `install.sh`（需要时会自动安装 `uv`；`ONTOLOGY_NO_AUTO_UV=1` 则拒绝并退出），或先安装 Python 3.11+。
 
 克隆一次：
 
@@ -212,7 +224,15 @@ PATH 上要有 `wechat-cli`（否则设置 `WECHAT_CLI`）。本工具只跑只�
 
 ## 把图谱接到客户端
 
-这是 MCP 服务，和上面的技能目录不是同一件事。`ontology serve` 和 `ontology connect` 都会打印地址。服务停了，地址里就没有图谱。
+这是 MCP 服务，和上面的技能目录不是同一件事。`ontology serve` 和 `ontology connect` 都会打印地址。使用 HTTP 时保持 `ontology serve` 或 `ontology serve --example` 运行；服务停了，地址里就没有图谱。
+
+先确认进程在听：
+
+```bash
+curl -fsS http://127.0.0.1:8371/health
+```
+
+`/` 和 `/health` 返回 `status`、`version`、`mode`（`example` 或 `personal`）和 `mcp_url`。下面的片段请追加到已有文件，不要覆盖 `~/.codex/config.toml`、`~/.cursor/mcp.json` 或 `.cursor/mcp.json`。
 
 Cursor 用 HTTP：
 
@@ -226,9 +246,22 @@ Cursor 用 HTTP：
 }
 ```
 
+Claude Code 用 HTTP，追加到 `~/.claude.json` 或项目 `.mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "personal-ontology": {
+      "type": "http",
+      "url": "http://127.0.0.1:8371/mcp"
+    }
+  }
+}
+```
+
 Claude Desktop 多数仍用 stdio。`ontology connect --stdio` 会打印 `command` / `args`：`ontology serve --stdio`。
 
-Codex 把下面两行放进 `~/.codex/config.toml`：
+Codex 把下面两行追加进 `~/.codex/config.toml`（不要覆盖已有内容）：
 
 ```toml
 [mcp_servers.personal-ontology]
@@ -243,7 +276,7 @@ ChatGPT 的网页版、手机 App 和自定义 GPT 访问不了 `127.0.0.1`。�
 
 `get_brief` 用来回答“这个孩子会喜欢什么”。名字对上多个人时，它会停下来让你消歧，不会把待确认的合并当成同一个人。其他工具：`search_entities`、`get_entity`、`get_relations`、`list_events`。
 
-再跑一次 `ontology extract` 就是刷新。定位去重，确认过的还在，拒绝过的不会因为同一句话再出现。`serve --example` 重建单独的 `example.db`，不写你的 `graph.db`。练习确认用临时目录：
+再跑一次 `ontology extract` 就是刷新。定位去重，确认过的还在，拒绝过的不会因为同一句话再出现。`serve --example` 在缓存目录重建 `example.db`，不写 `~/.personal-ontology/graph.db`，也不会在那里放空的 `config.json`。练习确认用临时目录：
 
 ```bash
 ontology --home /tmp/ontology-practice init

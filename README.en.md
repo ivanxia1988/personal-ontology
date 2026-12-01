@@ -73,7 +73,7 @@ curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/
 curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/install.sh | ONTOLOGY_AGENT=all bash
 ```
 
-If `uv` is not installed, the same script uses `pipx`, then `python3 -m pip install --user`.
+Python 3.11 or newer is required. `install.sh` uses `uv tool install` when `uv` is already installed, then `pipx`, then `python3 -m pip install --user` only when `python3` itself is 3.11 or newer. If `python3` is older (stock macOS Command Line Tools ships 3.9.6, and pip 21.2 ignores `requires-python`, which installs an empty package and no `ontology` command), the script installs `uv` with the official installer (`https://astral.sh/uv/install.sh`) and then runs `uv tool install`. Set `ONTOLOGY_NO_AUTO_UV=1` to refuse that automatic install and exit instead of falling through to old pip. After install, the script checks that `ontology` exists and `ontology --version` succeeds. If `~/.local/bin` is not on the login shell `PATH`, the script prints a one-line command that appends it to `~/.zshrc` or `~/.bashrc`.
 
 **Option B (uv directly, two lines)**
 
@@ -88,10 +88,20 @@ Zero-config demo (the fictional Marlow household, no accounts):
 
 ```bash
 ontology serve --example
+```
+
+In another terminal:
+
+```bash
+curl -fsS http://127.0.0.1:8371/health
 ontology connect
 ```
 
-Leave `serve` running. `ontology connect` prints MCP config you can paste into Claude Code, Codex, or Cursor. The import address is `http://127.0.0.1:8371/mcp`. Ask what gift Tansy Marlow would like, and how you know. The confirmed answer uses tin whistles, river stones, illustrated star maps, age 8, and Cinder Wharf Conservatory. Brass Lantern Studio and "Tansy M." stay pending.
+`GET /` and `GET /health` both return HTTP 200 JSON: `status` is `ok`, `version` is the package version, `mode` is `example` (or `personal` for your own graph), and `mcp_url` is the MCP address. Opening `/mcp` in a browser hangs on SSE; use `/` or `/health` for a health check.
+
+`ontology serve --example` stores the example database in a cache directory (`$XDG_CACHE_HOME/personal-ontology/example`, or `~/.cache/personal-ontology/example`). It does not create `~/.personal-ontology/` and does not write an empty `config.json` there. Pass an explicit directory with `ontology --home DIR serve --example` when you want one.
+
+Leave `serve` running. HTTP MCP works only while `ontology serve` (or `ontology serve --example`) stays up. `ontology connect` prints MCP config you can paste into Claude Code, Codex, or Cursor, and it tells you to append that snippet to an existing `~/.codex/config.toml`, `~/.cursor/mcp.json`, or `.cursor/mcp.json` instead of overwriting the file. The import address is `http://127.0.0.1:8371/mcp`. Ask what gift Tansy Marlow would like, and how you know. The confirmed answer uses tin whistles, river stones, illustrated star maps, age 8, and Cinder Wharf Conservatory. Brass Lantern Studio and "Tansy M." stay pending.
 
 `ontology serve --example --self-check` runs that question without staying up. Exit 0 and a `tin whistle` snippet means the example graph is fine.
 
@@ -117,6 +127,8 @@ The skill teaches the procedure. It does not open the graph. The graph still nee
 
 <details>
 <summary>手动安装 / Manual install from source</summary>
+
+Python 3.11 or newer is required. On a Mac with only Command Line Tools, `python3` is often 3.9 and old pip ignores `requires-python`. Use `install.sh` above (it installs `uv` when needed; `ONTOLOGY_NO_AUTO_UV=1` refuses and exits) or install Python 3.11+ first.
 
 Clone once:
 
@@ -197,7 +209,15 @@ Evidence snippets go to your own local agent so it can answer "how did you know?
 
 ## Connect the graph
 
-This is the MCP server, separate from the skill directory above. `ontology serve` and `ontology connect` print the address. When the process stops, the address has no graph.
+This is the MCP server, separate from the skill directory above. `ontology serve` and `ontology connect` print the address. Keep `ontology serve` or `ontology serve --example` running for HTTP; when the process stops, the address has no graph.
+
+Check that it is listening:
+
+```bash
+curl -fsS http://127.0.0.1:8371/health
+```
+
+`/` and `/health` return `status`, `version`, `mode` (`example` or `personal`), and `mcp_url`. Append the snippets below to an existing file. Do not overwrite `~/.codex/config.toml`, `~/.cursor/mcp.json`, or `.cursor/mcp.json`.
 
 Cursor uses HTTP:
 
@@ -211,9 +231,22 @@ Cursor uses HTTP:
 }
 ```
 
+Claude Code uses HTTP. Append this to `~/.claude.json` or a project `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "personal-ontology": {
+      "type": "http",
+      "url": "http://127.0.0.1:8371/mcp"
+    }
+  }
+}
+```
+
 Claude Desktop usually wants stdio. `ontology connect --stdio` prints a `command` / `args` block that runs `ontology serve --stdio`.
 
-Codex, in `~/.codex/config.toml`:
+Codex — append these lines to `~/.codex/config.toml` (do not overwrite the file):
 
 ```toml
 [mcp_servers.personal-ontology]
@@ -228,7 +261,7 @@ ChatGPT on the web, the mobile apps, and custom GPTs cannot reach `127.0.0.1`. A
 
 `get_brief` is the gift-question tool. `search_entities`, `get_entity`, `get_relations`, and `list_events` are the rest. If a name matches more than one confirmed person, the tool stops and does not apply a pending merge.
 
-Run `ontology extract` again to refresh. Locators dedupe messages. Confirmed facts remain. `serve --example` rebuilds a separate `example.db` and does not touch `graph.db`. Practice confirmations in a scratch home:
+Run `ontology extract` again to refresh. Locators dedupe messages. Confirmed facts remain. `serve --example` rebuilds `example.db` in the cache directory. It does not write `~/.personal-ontology/graph.db` and does not drop an empty `config.json` there. Practice confirmations in a scratch home:
 
 ```bash
 ontology --home /tmp/ontology-practice init

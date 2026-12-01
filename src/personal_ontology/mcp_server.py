@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from personal_ontology import __version__
 from personal_ontology.graph_api import GraphAPI
 
 INSTRUCTIONS = (
@@ -25,13 +26,40 @@ TOOL_NAMES = (
 )
 
 
-def build_server(api: GraphAPI):
+def health_payload(*, mode: str, mcp_url: str) -> dict:
+    """JSON body for ``GET /`` and ``GET /health``."""
+    if mode not in {"example", "personal"}:
+        raise ValueError(f"mode must be example or personal, got {mode!r}")
+    return {
+        "status": "ok",
+        "version": __version__,
+        "mode": mode,
+        "mcp_url": mcp_url,
+    }
+
+
+def _install_health_routes(mcp, *, mode: str, mcp_url: str) -> None:
+    from starlette.requests import Request
+    from starlette.responses import JSONResponse
+
+    payload = health_payload(mode=mode, mcp_url=mcp_url)
+
+    async def health(_request: Request) -> JSONResponse:
+        return JSONResponse(payload, status_code=200)
+
+    mcp.custom_route("/", methods=["GET"], include_in_schema=False)(health)
+    mcp.custom_route("/health", methods=["GET"], include_in_schema=False)(health)
+
+
+def build_server(api: GraphAPI, *, mode: str = "personal", mcp_url: str = "http://127.0.0.1:8371/mcp"):
     from mcp.server import MCPServer
 
     mcp = MCPServer(
         "personal-ontology",
         instructions=INSTRUCTIONS,
+        version=__version__,
     )
+    _install_health_routes(mcp, mode=mode, mcp_url=mcp_url)
 
     @mcp.tool()
     def search_entities(query: str = "", kind: str | None = None, limit: int = 20) -> dict:

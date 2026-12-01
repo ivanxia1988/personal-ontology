@@ -117,6 +117,8 @@ def test_install_skill_auto_is_the_default(home: Path, capsys: pytest.CaptureFix
     _assert_matches_repo(home / GLOBAL_DEST["claude"])
     out = capsys.readouterr().out
     assert "未检测到 ~/.codex、~/.cursor，已跳过。" in out
+    assert "ontology install-skill --agent all" in out
+    assert "不会新建这些目录" in out
     assert not (home / ".codex").exists()
     assert not (home / ".cursor").exists()
 
@@ -125,6 +127,7 @@ def test_install_skill_auto_with_no_agent_dir_prints_guidance(home: Path, capsys
     assert main(["install-skill", "--agent", "auto"]) == 0
     out = capsys.readouterr().out
     assert "没有检测到 ~/.claude、~/.codex 或 ~/.cursor" in out
+    assert "跳过：~/.claude、~/.codex、~/.cursor。" in out
     assert "ontology install-skill --agent all" in out
     assert "ontology serve --example" in out
     assert "ontology init" in out

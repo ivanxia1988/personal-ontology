@@ -9,13 +9,15 @@ from pathlib import Path
 
 from personal_ontology import __version__
 from personal_ontology.bind import BindAddressError, check_bind
-from personal_ontology.connect import render
+from personal_ontology.connect import endpoint, render
 from personal_ontology.gmail_source import GmailError, authorize, fetch_messages, git_warning, parse_gmail_message
 from personal_ontology.home import (
     ensure_home,
     example_db,
     graph_db,
+    prepare_example_home,
     read_config,
+    resolve_example_home,
     resolve_home,
     server_path,
     token_path,
@@ -36,7 +38,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"personal-ontology {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("init", help="创建本地数据目录")
+    init = sub.add_parser(
+        "init",
+        help="创建本地数据目录",
+        description=(
+            "创建本地数据目录。\n"
+            "默认目录是 ~/.personal-ontology，也可以用环境变量 ONTOLOGY_HOME。\n"
+            "自定义目录：ontology --home DIR init，"
+            "ontology init --home DIR，或 ontology init --data-dir DIR。"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    init.add_argument(
+        "--home",
+        "--data-dir",
+        dest="init_home",
+        metavar="DIR",
+        help="数据目录。和全局选项 ontology --home DIR 相同。默认 ~/.personal-ontology，或 ONTOLOGY_HOME。",
+    )
 
     install = sub.add_parser("install-skill", help="把技能文件装进 Claude Code、Codex 或 Cursor")
     install.add_argument(
@@ -96,7 +115,15 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="在本机启动 MCP 服务")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8371)
-    serve.add_argument("--example", action="store_true", help="提供虚构的 Marlow 一家，不需要任何账号")
+    serve.add_argument(
+        "--example",
+        action="store_true",
+        help=(
+            "提供虚构的 Marlow 一家，不需要任何账号。"
+            "未传 --home 时写入缓存目录（$XDG_CACHE_HOME/personal-ontology/example"
+            " 或 ~/.cache/personal-ontology/example），不会创建 ~/.personal-ontology。"
+        ),
+    )
     serve.add_argument("--stdio", action="store_true", help="用 stdio 而不是 HTTP，供 Claude Desktop 使用")
     serve.add_argument(
         "--allow-remote",
@@ -124,9 +151,13 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _self_check()
     if args.cmd == "install-skill":
         return _install_skill(args)
-    home = resolve_home(args.home)
     if args.cmd == "init":
-        return _init(home)
+        return _init(resolve_home(args.init_home or args.home))
+    if args.cmd == "serve" and args.example:
+        return _serve(resolve_example_home(args.home), args)
+    if args.cmd == "connect":
+        return _connect(args)
+    home = resolve_home(args.home)
     if args.cmd == "auth":
         ensure_home(home)
         if args.provider == "gmail":
@@ -149,8 +180,6 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _decide(home, args.proposal_id, "reopen")
     if args.cmd == "serve":
         return _serve(home, args)
-    if args.cmd == "connect":
-        return _connect(home, args)
     return 2
 
 
@@ -322,13 +351,16 @@ def _decide(home: Path, proposal_id: str, action: str) -> int:
 def _serve(home: Path, args: argparse.Namespace) -> int:
     host = check_bind(args.host, allow_remote=args.allow_remote)
     if args.example:
-        ensure_home(home)
+        # Example mode must not call ensure_home: that writes an empty
+        # config.json. With no explicit --home, `home` is the example cache.
+        prepare_example_home(home)
         path = example_db(home)
         if path.exists():
             path.unlink()
         from personal_ontology.example import load_example_store
 
         store = load_example_store(path, confirm_demo=True)
+        mode = "example"
     else:
         ensure_home(home)
         path = graph_db(home)
@@ -336,6 +368,7 @@ def _serve(home: Path, args: argparse.Namespace) -> int:
             print("还没有图谱。先 ontology init && ontology extract，或 ontology serve --example。", file=sys.stderr)
             return 2
         store = Store(path)
+        mode = "personal"
     banner = render(host=host, port=args.port, example=args.example, stdio=args.stdio)
     _write_server(home, host, args.port, args.example)
     stream = sys.stderr if args.stdio else sys.stdout
@@ -343,7 +376,7 @@ def _serve(home: Path, args: argparse.Namespace) -> int:
     from personal_ontology.graph_api import GraphAPI
     from personal_ontology.mcp_server import build_server
 
-    server = build_server(GraphAPI(store))
+    server = build_server(GraphAPI(store), mode=mode, mcp_url=endpoint(host, args.port))
     if args.stdio:
         server.run(transport="stdio")
     else:
@@ -359,8 +392,6 @@ def _serve(home: Path, args: argparse.Namespace) -> int:
 
 
 def _write_server(home: Path, host: str, port: int, example: bool) -> None:
-    from personal_ontology.connect import endpoint
-
     payload = {
         "url": endpoint(host, port),
         "host": host,
@@ -371,18 +402,38 @@ def _write_server(home: Path, host: str, port: int, example: bool) -> None:
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
-def _connect(home: Path, args: argparse.Namespace) -> int:
+def _connect(args: argparse.Namespace) -> int:
     host = args.host
     port = args.port or 8371
     example = args.example
-    path = server_path(home)
-    if path.exists() and args.port is None:
-        saved = json.loads(path.read_text(encoding="utf-8"))
-        host = saved.get("host", host)
-        port = saved.get("port", port)
-        example = saved.get("example", example) or example
+    if args.port is None:
+        saved = _read_server_record(args)
+        if saved:
+            host = saved.get("host", host)
+            port = saved.get("port", port)
+            example = saved.get("example", example) or example
     print(render(host=host, port=port, example=example, stdio=args.stdio))
     return 0
+
+
+def _read_server_record(args: argparse.Namespace) -> dict | None:
+    """Find the server.json written by the matching ``serve`` process.
+
+    ``connect --example`` reads the example directory (the cache, unless
+    ``--home`` was passed). A plain ``connect`` prefers the personal data
+    directory, then the example cache, and does not create either one.
+    """
+    if args.example:
+        candidates = [resolve_example_home(args.home)]
+    elif args.home:
+        candidates = [resolve_home(args.home)]
+    else:
+        candidates = [resolve_home(None), resolve_example_home(None)]
+    for candidate in candidates:
+        path = server_path(candidate)
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+    return None
 
 
 def _self_check() -> int:
