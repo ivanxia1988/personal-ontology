@@ -57,47 +57,82 @@ Tansy 另外确认了：8 岁，生日 3 月 14 日，喜欢锡哨、河边的�
 
 现场量级（真实导出的形状，不是这五行玩具线程）：整体大约少 30× token、少 50× 字符；一条高量的配偶 1:1 大约 100×–150×。数字只留在你自己的机器上。
 
-## 五分钟，不需要账号
+## 一键安装与使用
+
+### 第 1 步 — 一条命令装好 CLI 和 Agent Skill
+
+**方式 A（一行）**
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
+curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/install.sh | bash
+```
+
+默认 `ONTOLOGY_AGENT=auto`：只装进已经存在的 `~/.claude`、`~/.codex`、`~/.cursor`。三个都要，或机器上还没有这些目录：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ivanxia1988/personal-ontology/main/install.sh | ONTOLOGY_AGENT=all bash
+```
+
+没有 `uv` 时，同一条脚本会改用 `pipx`，再不行就用 `python3 -m pip install --user`。
+
+**方式 B（直接用 uv，两行）**
+
+```bash
+uv tool install git+https://github.com/ivanxia1988/personal-ontology.git
+ontology install-skill --agent all
+```
+
+### 第 2 步 — 十秒试用，或接上你自己的数据
+
+零配置示例（虚构的 Marlow 一家，不需要账号）：
+
+```bash
 ontology serve --example
+ontology connect
 ```
 
-另一个终端：
+保持 `serve` 不要关。`ontology connect` 会打印 Claude Code、Codex、Cursor 可直接粘贴的 MCP 配置。导入地址默认是 `http://127.0.0.1:8371/mcp`。然后问 Tansy 想要什么礼物、你怎么知道。已确认的答案只用锡哨、河边的石头、插图星图、8 岁和 Cinder Wharf Conservatory。Brass Lantern Studio 和 “Tansy M.” 不应当成事实。
+
+不想开着服务：`ontology serve --example --self-check`。退出码 0，并且输出里有 `tin whistle`，示例图谱就是好的。
+
+自己的数据：
 
 ```bash
-ontology connect --example
+ontology init
+ontology auth gmail --client ~/secrets/gmail-desktop.json
+ontology auth wechat
+ontology extract
+ontology review
 ```
 
-导入地址默认是 `http://127.0.0.1:8371/mcp`。在 Cursor 里打开 Settings → MCP，粘贴这个 URL，或把打印出的 JSON 写入 `~/.cursor/mcp.json`。保持 `ontology serve --example` 不要关，然后问 Tansy 想要什么礼物、你怎么知道。
+Gmail 客户端和微信 CLI 的细节在下面「接上你自己的数据」。
 
-已确认的答案只用锡哨、河边的石头、插图星图、8 岁和 Cinder Wharf Conservatory。Brass Lantern Studio 和 “Tansy M.” 不应当成事实。
+### 第 3 步 — 在 Claude Code、Codex、Cursor 里用一句话
 
-不想开着服务：
+> 使用 personal-ontology 技能，从我的 Gmail / 微信抽出一份草稿，让我逐条确认。
 
-```bash
-ontology serve --example --self-check
-```
+> Use the personal-ontology skill to extract a draft from my Gmail/WeChat and let me review it.
 
-退出码 0，并且输出里有 `tin whistle`，示例图谱就是好的。
+技能只教代理流程。图谱仍然要 `ontology serve`。代理不应该自己确认身份合并或关键关系，也不应该打开 `all_keys.json`。
 
-## 把技能装进代理
+<details>
+<summary>手动安装 / Manual install from source</summary>
 
-技能告诉代理怎么抽取、怎么复核、什么时候不许 `confirm`。它不会自己打开图谱。图谱仍然要 `ontology serve`。
-
-先克隆一次：
+克隆一次：
 
 ```bash
 git clone https://github.com/ivanxia1988/personal-ontology.git ~/src/personal-ontology
-SRC=~/src/personal-ontology/skills/personal-ontology
+cd ~/src/personal-ontology
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+ontology install-skill --agent auto
 ```
 
-每个工具一条命令。`ln -sfn` 会跟着仓库更新；想要一份拷贝就把 `ln -sfn "$SRC"` 换成 `cp -R "$SRC"`。项目级命令要在那个项目的根目录里跑。
+不想走 CLI 时，把技能目录链到代理配置里。`SRC` 必须同时包含 `SKILL.md` 和 `deep-dive-playbook.md`。`ln -sfn` 会跟着仓库更新；想要一份拷贝就把 `ln -sfn "$SRC"` 换成 `cp -R "$SRC"`。项目级命令要在那个项目的根目录里跑。
 
 ```bash
+SRC=~/src/personal-ontology/skills/personal-ontology
 mkdir -p ~/.claude/skills && ln -sfn "$SRC" ~/.claude/skills/personal-ontology
 mkdir -p .claude/skills && ln -sfn "$SRC" .claude/skills/personal-ontology
 mkdir -p ~/.codex/skills && ln -sfn "$SRC" ~/.codex/skills/personal-ontology
@@ -112,11 +147,9 @@ mkdir -p .cursor/skills && ln -sfn "$SRC" .cursor/skills/personal-ontology
 | Codex | `~/.codex/skills/personal-ontology/` | `.agents/skills/personal-ontology/` |
 | Cursor | `~/.cursor/skills/personal-ontology/` | `.cursor/skills/personal-ontology/` |
 
-目录里要同时有 `SKILL.md` 和 `deep-dive-playbook.md`。装好之后可以这样开头：
+流程正文是 [skills/personal-ontology/SKILL.md](skills/personal-ontology/SKILL.md)。高召回深挖在 [skills/personal-ontology/deep-dive-playbook.md](skills/personal-ontology/deep-dive-playbook.md)。
 
-> Use the personal-ontology skill to extract a draft from my Gmail/WeChat and let me review it.
-
-流程正文是 [skills/personal-ontology/SKILL.md](skills/personal-ontology/SKILL.md)。高召回深挖在 [skills/personal-ontology/deep-dive-playbook.md](skills/personal-ontology/deep-dive-playbook.md)。代理不应该自己确认身份合并或关键关系，也不应该打开 `all_keys.json`。
+</details>
 
 ## 接上你自己的数据
 
@@ -235,6 +268,7 @@ pytest
 
 | 命令 | 作用 |
 | --- | --- |
+| `ontology install-skill` | 安装 Agent Skill。`--agent auto\|all\|claude\|codex\|cursor`，`--scope global\|project` |
 | `ontology init` | 创建数据目录 |
 | `ontology auth gmail --client FILE` | 用你的 Desktop 客户端做只读授权 |
 | `ontology auth wechat` | 检查本机 wechat-cli，不碰密钥文件 |

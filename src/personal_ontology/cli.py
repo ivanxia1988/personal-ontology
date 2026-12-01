@@ -1,4 +1,4 @@
-"""Command line: init, auth, extract, review, confirm, serve, connect."""
+"""Command line: init, auth, extract, review, confirm, serve, connect, install-skill."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from personal_ontology.home import (
     write_config,
 )
 from personal_ontology.ingest import ingest_corpus
+from personal_ontology.skill_install import SkillInstallError, format_report, install_skill
 from personal_ontology.store import Store, StoreError
 from personal_ontology.wechat_source import WeChatError, check_ready, fetch_histories, parse_wechat_history
 
@@ -29,13 +30,46 @@ from personal_ontology.wechat_source import WeChatError, check_ready, fetch_hist
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="ontology",
-        description="本地优先的个人本体。抽取、确认，然后在 127.0.0.1 上提供 MCP。",
+        description="本地优先的个人本体。安装技能、抽取、确认，然后在 127.0.0.1 上提供 MCP。",
     )
     parser.add_argument("--home", help="数据目录。默认 ~/.personal-ontology，也可用 ONTOLOGY_HOME。")
     parser.add_argument("--version", action="version", version=f"personal-ontology {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("init", help="创建本地数据目录")
+
+    install = sub.add_parser("install-skill", help="把技能文件装进 Claude Code、Codex 或 Cursor")
+    install.add_argument(
+        "--agent",
+        choices=("claude", "codex", "cursor", "all", "auto"),
+        default="auto",
+        help=(
+            "auto（默认）：只写入已经存在的配置目录。"
+            "全局看 ~/.claude、~/.codex、~/.cursor；"
+            "项目看 .claude、.agents、.cursor。"
+            "一个都没有时只打印说明。all 会创建全部位置。"
+        ),
+    )
+    install.add_argument(
+        "--scope",
+        choices=("global", "project"),
+        default="global",
+        help="global 写入家目录（默认）。project 写入当前目录或 --project-dir。",
+    )
+    install.add_argument(
+        "--project-dir",
+        type=Path,
+        help="--scope project 的项目根目录。默认是当前目录。",
+    )
+    install.add_argument(
+        "--force",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "覆盖技能目录里的 SKILL.md 和 deep-dive-playbook.md。默认覆盖。"
+            "--no-force 保留已有文件。不会删除同目录里的其他文件，也不会顺着符号链接改仓库。"
+        ),
+    )
 
     auth = sub.add_parser("auth", help="授权一个只读来源")
     auth_sub = auth.add_subparsers(dest="provider", required=True)
@@ -80,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return _dispatch(args)
-    except (StoreError, GmailError, WeChatError, BindAddressError) as exc:
+    except (StoreError, GmailError, WeChatError, BindAddressError, SkillInstallError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
 
@@ -88,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
 def _dispatch(args: argparse.Namespace) -> int:
     if args.cmd == "serve" and args.self_check:
         return _self_check()
+    if args.cmd == "install-skill":
+        return _install_skill(args)
     home = resolve_home(args.home)
     if args.cmd == "init":
         return _init(home)
@@ -116,6 +152,17 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.cmd == "connect":
         return _connect(home, args)
     return 2
+
+
+def _install_skill(args: argparse.Namespace) -> int:
+    report = install_skill(
+        agent=args.agent,
+        scope=args.scope,
+        project_dir=args.project_dir,
+        force=args.force,
+    )
+    print(format_report(report), end="")
+    return 0
 
 
 def _init(home: Path) -> int:

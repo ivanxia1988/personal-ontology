@@ -1,6 +1,6 @@
 [project]
 name = "personal-ontology"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local-first personal ontology. Extract people, organizations, events, and relations from read-only mail and WeChat, confirm what is uncertain, and serve the graph over localhost MCP."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "setuptools>=68", "wheel"]
 
 [project.scripts]
 ontology = "personal_ontology.cli:main"
@@ -28,7 +28,10 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-personal_ontology = ["fixtures/*.json"]
+# fixtures: fictional Marlow graph. bundled_skill/*.md is a symlink farm
+# pointing at skills/personal-ontology/ (the only copy). The wheel stores
+# the file bytes. tests/test_install_skill.py checks they match.
+personal_ontology = ["fixtures/*.json", "bundled_skill/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
