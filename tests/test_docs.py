@@ -38,6 +38,33 @@ def test_skill_keeps_the_confirmation_and_loopback_rules():
     assert "Brass Lantern Studio" in skill
 
 
+def test_skill_install_paths_and_marlow_effect_are_public():
+    skill = _read(SKILL)
+    playbook = _read(PLAYBOOK)
+    readme = _read(ROOT / "README.md")
+    readme_en = _read(ROOT / "README.en.md")
+    invoke = "Use the personal-ontology skill to extract a draft from my Gmail/WeChat and let me review it."
+    for text in (skill, readme, readme_en):
+        assert invoke in text
+        for path in (
+            "~/.claude/skills/personal-ontology/",
+            ".claude/skills/personal-ontology/",
+            "~/.codex/skills/personal-ontology/",
+            ".agents/skills/personal-ontology/",
+            "~/.cursor/skills/personal-ontology/",
+            ".cursor/skills/personal-ontology/",
+        ):
+            assert path in text
+    for text in (readme, readme_en, playbook):
+        assert "Skip the clam chowder place next time" in text
+        assert "```mermaid" in text
+        assert "status: pending" in text or "| pending |" in text
+        assert "wxid_" not in text
+    assert "#marlow-walkthrough" in readme
+    assert "#marlow-walkthrough" in readme_en
+    assert "## Marlow walkthrough" in playbook
+
+
 def test_deep_dive_funnel_and_wechat_pitfalls_are_actionable():
     skill = _read(SKILL)
     playbook = _read(PLAYBOOK)

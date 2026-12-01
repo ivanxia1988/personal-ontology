@@ -14,6 +14,18 @@ description: >-
 
 The command is `ontology` (or `python -m personal_ontology`). Data stays in `~/.personal-ontology` unless `--home` or `ONTOLOGY_HOME` is set. Speak to the user in their language. Default to 简体中文 when they write in Chinese.
 
+## Install
+
+This directory is the skill (`SKILL.md` plus [deep-dive-playbook.md](deep-dive-playbook.md)). Copy or symlink the whole directory so both files stay together. The copy-paste install lines live in the repository `README.md` and `README.en.md`.
+
+| Agent | Global | Project |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/personal-ontology/` | `.claude/skills/personal-ontology/` |
+| Codex | `~/.codex/skills/personal-ontology/` | `.agents/skills/personal-ontology/` |
+| Cursor | `~/.cursor/skills/personal-ontology/` | `.cursor/skills/personal-ontology/` |
+
+A user can start with: "Use the personal-ontology skill to extract a draft from my Gmail/WeChat and let me review it." Installing the skill does not start the graph. Answers about a person still require `ontology serve` on `127.0.0.1`.
+
 ## Do not cross these lines
 
 - Do not `confirm` an identity merge or a key relation (parent, spouse, school, employer, membership, event) unless the user has explicitly accepted that proposal id in this conversation. Showing them the snippet and waiting is the step. "Looks right" from you is not a yes.
@@ -25,6 +37,13 @@ The command is `ontology` (or `python -m personal_ontology`). Data stays in `~/.
 - Do not dump raw chat history into a model. Do not copy wxids, verification codes, payment amounts, or medical text into a review item, the graph, or a commit. Deep extraction is the funnel in [deep-dive-playbook.md](deep-dive-playbook.md).
 - Do not treat a nickname, a form of address, or a group title as a confirmed legal name, kinship, or job title.
 - Do not commit `.personal-ontology/`, `gmail_token.json`, client secrets, `.env`, or `*.db`.
+
+## Order of work
+
+1. No mailbox yet: `ontology serve --example`, then `ontology connect --example`. Ask about Tansy Marlow and call `get_evidence`.
+2. Real data: `init`, then `auth`, then `extract`, then `review`. Confirm one id at a time. Then `serve` and `connect`.
+3. Spoken preferences the rules missed: the L0–L3 funnel below. Output stays pending.
+4. A question about a person: `get_brief`, then `get_evidence`. Pending rows are not facts.
 
 ## Five-minute path, no accounts
 
@@ -78,7 +97,7 @@ Observed facts enter the graph without a proposal: email headers, chat senders, 
 
 ## Deep extraction
 
-Local rules miss spoken preferences and everyday trade-offs ("I'm lukewarm on this", "don't buy that", "better to take piano than X"). Pasting tens of thousands of raw messages into a model wastes tokens and leaks amounts, medical details, and verification codes. When the user wants that recall from WeChat or another local chat, run the four-tier funnel. Rationale, compression benchmarks, and the diagnostics: [deep-dive-playbook.md](deep-dive-playbook.md).
+Local rules miss spoken preferences and everyday trade-offs ("I'm lukewarm on this", "don't buy that", "better to take piano than X"). Pasting tens of thousands of raw messages into a model wastes tokens and leaks amounts, medical details, and verification codes. When the user wants that recall from WeChat or another local chat, run the four-tier funnel. The fictional Marlow dinner (before/after, raw noise, the pending row, the household graph) is [deep-dive-playbook.md](deep-dive-playbook.md#marlow-walkthrough). Rationale, compression benchmarks, and the diagnostics are in that same file.
 
 The funnel emits pending review items only. It does not relax the confirmation gate, and it does not write `graph.db`.
 
